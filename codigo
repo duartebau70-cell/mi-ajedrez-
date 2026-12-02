@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajedrez</title>
+<style>
+body{background:#202124;color:white;text-align:center;font-family:Arial}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width: min(94vw,480px);margin:20px auto}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,9vw,48px);border:0}
+.light{background:#f0d9b5;color:#111}
+.dark{background:#9b7653;color:#111}
+.selected{background:#e6c300}
+button{padding:12px;margin:5px;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>♟️ AJEDREZ</h1>
+<p id="status">Turno: blancas</p>
+<div id="board"></div>
+<button onclick="undo()">Deshacer</button>
+<button onclick="reset()">Reiniciar</button>
+<script>
+const start=[
+"rnbqkbnr","pppppppp","........","........",
+"........","........","PPPPPPPP","RNBQKBNR"
+];
+let b=start.join("").split("");
+let turn="w",selected=-1,history=[];
+const icons={r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟",
+R:"♖",N:"♘",B:"♗",Q:"♕",K:"♔",P:"♙"};
+const board=document.getElementById("board");
+function white(p){return p>="A"&&p<="Z"}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function legalMoves(from){
+ let p=b[from],r=from>>3,c=from%8,m=[];
+ if(!p||p===".")return m;
+ let add=(rr,cc)=>{
+  if(!inside(rr,cc))return false;
+  let i=rr*8+cc,t=b[i];
+  if(t!=="."&&(white(t)===white(p)))return false;
+  m.push(i);return t===".";
+ };
+ let type=p.toLowerCase();
+ if(type==="p"){
+  let d=white(p)?-1:1;
+  if(inside(r+d,c)&&b[(r+d)*8+c]==="."){
+   add(r+d,c);
+   if((white(p)?r===6:r===1)&&b[(r+2*d)*8+c]===".")add(r+2*d,c);
+  }
+  for(let dc of [-1,1]){
+   if(inside(r+d,c+dc)){
+    let t=b[(r+d)*8+c+dc];
+    if(t!=="."&&white(t)!==white(p))add(r+d,c+dc);
+   }
+  }
+ }else{
+  let dirs={
+   n:[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],
+   k:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],
+   b:[[-1,-1],[-1,1],[1,-1],[1,1]],
+   r:[[-1,0],[1,0],[0,-1],[0,1]],
+   q:[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]
+  };
+  for(let [dr,dc] of dirs[type]){
+   let rr=r+dr,cc=c+dc;
+   while(inside(rr,cc)){
+    let empty=add(rr,cc);
+    if(type==="n"||type==="k"||!empty)break;
+    rr+=dr;cc+=dc;
+   }
+  }
+ }
+ return m;
+}
+function draw(){
+ board.innerHTML="";
+ b.forEach((p,i)=>{
+  let cell=document.createElement("button");
+  cell.className="cell "+(((i>>3)+(i%8))%2?"dark":"light");
+  if(i===selected)cell.classList.add("selected");
+  cell.textContent=icons[p]||"";
+  cell.onclick=()=>click(i);
+  board.appendChild(cell);
+ });
+}
+function click(i){
+ if(selected<0){
+  if(b[i]!=="."&&((turn==="w")===white(b[i]))){
+   selected=i;draw();
+  }
+  return;
+ }
+ if(i===selected){selected=-1;draw();return}
+ if(legalMoves(selected).includes(i)){
+  history.push({b:b.slice(),turn});
+  b[i]=b[selected];b[selected]=".";
+  if(b[i]==="P"&&i<8)b[i]="Q";
+  if(b[i]==="p"&&i>=56)b[i]="q";
+  turn=turn==="w"?"b":"w";
+  selected=-1;
+  document.getElementById("status").textContent="Turno: "+(turn==="w"?"blancas":"negras");
+ }else if(b[i]!=="."&&((turn==="w")===white(b[i]))){
+  selected=i;
+ }
+ draw();
+}
+function undo(){
+ if(!history.length)return;
+ let h=history.pop();b=h.b;turn=h.turn;selected=-1;
+ document.getElementById("status").textContent="Turno: "+(turn==="w"?"blancas":"negras");
+ draw();
+}
+function reset(){
+ b=start.join("").split("");turn="w";selected=-1;history=[];
+ document.getElementById("status").textContent="Turno: blancas";
+ draw();
+}
+draw();
+</script>
+</body>
+</html>
+'
